@@ -139,6 +139,7 @@ The script supports the following CLI arguments:
 - `--require-stage-of-change` - Only generate/test permutations where `stageOfChange` is provided (non-null)
 - `--require-comorbidity` - Only generate/test permutations where a disease/comorbidity is provided (non-null)
 - `--contexts-json <path>` - Load explicit patient contexts from a JSON array (uses provided contexts instead of generated permutations/sample mode)
+- `--max-tokens <n>` - Maximum tokens per model response (default: 512)
 - `--timeout <seconds>` - Override default generation timeout (default: 60s)
 
 ### Shared Prompt Constants

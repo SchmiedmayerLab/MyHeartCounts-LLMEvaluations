@@ -85,6 +85,8 @@ const REQUIRED_CONTEXT_KEYS: Array<keyof TestContext> = [
   "preferredNotificationTime",
 ];
 
+const DEFAULT_MAX_TOKENS = 512;
+
 class NudgePermutationTester {
   private results: TestResult[] = [];
   private modelsToTest: ModelConfig[] = [];
@@ -94,6 +96,8 @@ class NudgePermutationTester {
     private pythonServiceUrl = "http://localhost:8000",
     private secureGPTApiKey?: string | undefined,
     private geminiApiKey?: string | undefined,
+    // Default matches the original fixed limit; raise via --max-tokens for verbose models.
+    private maxTokens = DEFAULT_MAX_TOKENS,
   ) {}
 
   private getActivityTypeContext(preferredWorkoutTypes: string): string {
@@ -196,7 +200,7 @@ class NudgePermutationTester {
       const timeout =
         modelConfig.config?.timeout ? modelConfig.config.timeout * 1000 : 60000;
       const options = {
-        maxTokens: 512,
+        maxTokens: this.maxTokens,
         temperature: 0.7,
         timeout,
       };
@@ -622,6 +626,7 @@ const parseCLIArgs = (): {
   pythonServiceUrl?: string;
   outputDir?: string;
   contextsJsonPath?: string;
+  maxTokens?: number;
 } => {
   const args = process.argv.slice(2);
   const result: {
@@ -634,6 +639,7 @@ const parseCLIArgs = (): {
     pythonServiceUrl?: string;
     outputDir?: string;
     contextsJsonPath?: string;
+    maxTokens?: number;
   } = {
     randomize: false,
     requireStageOfChange: false,
@@ -685,6 +691,15 @@ const parseCLIArgs = (): {
   if (args.includes("--contexts-json")) {
     const index = args.indexOf("--contexts-json");
     result.contextsJsonPath = args[index + 1];
+  }
+
+  if (args.includes("--max-tokens")) {
+    const index = args.indexOf("--max-tokens");
+    const maxTokens = parseInt(args[index + 1]);
+    if (!Number.isInteger(maxTokens) || maxTokens <= 0) {
+      throw new Error(`Invalid --max-tokens ${args[index + 1]}`);
+    }
+    result.maxTokens = maxTokens;
   }
 
   return result;
@@ -839,6 +854,7 @@ const main = async () => {
     pythonServiceUrl,
     secureGPTApiKey,
     geminiApiKey,
+    cliArgs.maxTokens,
   );
   if (cliArgs.contextsJsonPath && cliArgs.maxPermutations) {
     console.warn(
