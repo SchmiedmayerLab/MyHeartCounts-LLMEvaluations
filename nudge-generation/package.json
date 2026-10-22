@@ -23,6 +23,7 @@
     "start:python-service": "cd python_service && python -m uvicorn huggingface_service:app --reload"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.1.0",
     "@google/genai": "^2.6.0",
     "openai": "^4.20.0"
   },

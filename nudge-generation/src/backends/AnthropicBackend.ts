@@ -1,0 +1,95 @@
+//
+// This source file is part of the My Heart Counts LLM Evaluations open-source project
+//
+// SPDX-FileCopyrightText: 2025-2026 Stanford University and the project authors (see CONTRIBUTORS.md)
+//
+// SPDX-License-Identifier: MIT
+//
+
+import Anthropic from "@anthropic-ai/sdk";
+import { jsonSchemaOutputFormat } from "@anthropic-ai/sdk/helpers/json-schema";
+import { type ModelBackend, type GenerateOptions } from "./ModelBackend.js";
+import { type ModelConfig } from "../config/models.js";
+import { NUDGE_MESSAGES_JSON_SCHEMA } from "../config/nudgeResponseSchema.js";
+
+type Effort = "low" | "medium" | "high" | "xhigh" | "max";
+
+export class AnthropicBackend implements ModelBackend {
+  readonly modelId: string;
+  readonly provider = "anthropic" as const;
+  private anthropic: Anthropic;
+  // Set explicitly: Opus 5.5 and Haiku 5.5 default to "medium", Sonnet 5.5 to "high".
+  private effort: Effort;
+
+  constructor(config: ModelConfig, apiKey: string) {
+    this.modelId = config.id;
+    this.effort = (config.config?.effort as Effort | undefined) ?? "low";
+    // Retries are handled by the SDK (429/5xx/connection errors).
+    this.anthropic = new Anthropic({ apiKey, maxRetries: 4 });
+  }
+
+  async generate(prompt: string, options?: GenerateOptions): Promise<string> {
+    const timeout: number =
+      typeof options?.timeout === "number" ? options.timeout : 120000;
+
+    const responseSchema =
+      typeof options?.response_format === "object" ?
+        (
+          options.response_format as {
+            type: string;
+            json_schema: { name: string; schema: Record<string, unknown> };
+          }
+        ).json_schema.schema
+      : (NUDGE_MESSAGES_JSON_SCHEMA as unknown as Record<string, unknown>);
+
+    // Thinking is always on for the 5.5 models and shares max_tokens with the answer,
+    // so leave more headroom than the other backends.
+    const maxTokens =
+      options?.maxTokens ? Math.max(options.maxTokens, 16000) : 16000;
+
+    // temperature is intentionally not sent: the Messages API rejects sampling
+    // parameters as of API version 2026-10-21.
+    const response = await this.anthropic.messages.create(
+      {
+        model: this.modelId,
+        max_tokens: maxTokens,
+        messages: [{ role: "user", content: prompt }],
+        output_config: {
+          effort: this.effort,
+          // Moves constraints structured outputs can't enforce (e.g. minItems: 7)
+          // into the schema descriptions instead of rejecting the request.
+          format: jsonSchemaOutputFormat(
+            responseSchema as Parameters<typeof jsonSchemaOutputFormat>[0],
+          ),
+        },
+      },
+      { timeout },
+    );
+
+    // No refusal fallback on purpose: a nudge written by a fallback model would be
+    // attributed to the wrong generator/judge in the experiment results.
+    if (response.stop_reason === "refusal") {
+      throw new Error(
+        `Anthropic refused the request (category: ${response.stop_details?.category ?? "unknown"})`,
+      );
+    }
+    if (response.stop_reason === "max_tokens") {
+      throw new Error(
+        `Anthropic response truncated at max_tokens=${maxTokens}`,
+      );
+    }
+
+    const text = response.content
+      .filter((block) => block.type === "text")
+      .map((block) => block.text)
+      .join("");
+    if (!text) {
+      throw new Error("Anthropic returned an empty response");
+    }
+    return text;
+  }
+
+  supportsModel(modelId: string): boolean {
+    return modelId === this.modelId;
+  }
+}

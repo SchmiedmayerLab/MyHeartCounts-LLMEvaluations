@@ -6,6 +6,7 @@
 // SPDX-License-Identifier: MIT
 //
 
+import { AnthropicBackend } from "./AnthropicBackend.js";
 import { GeminiBackend } from "./GeminiBackend.js";
 import { HuggingFacePythonBackend } from "./HuggingFacePythonBackend.js";
 import { type ModelBackend } from "./ModelBackend.js";
@@ -19,6 +20,7 @@ const createBackend = (
   pythonServiceUrl?: string,
   secureGPTApiKey?: string,
   geminiApiKey?: string,
+  anthropicApiKey?: string,
 ): ModelBackend => {
   switch (config.provider) {
     case "openai":
@@ -38,6 +40,11 @@ const createBackend = (
         throw new Error("Gemini API key is required for Gemini models");
       }
       return new GeminiBackend(config, geminiApiKey);
+    case "anthropic":
+      if (!anthropicApiKey) {
+        throw new Error("Anthropic API key is required for Anthropic models");
+      }
+      return new AnthropicBackend(config, anthropicApiKey);
     default: {
       const _exhaustive: never = config.provider;
       throw new Error(`Unsupported provider: ${String(_exhaustive)}`);

@@ -14,7 +14,8 @@ export interface GenerateOptions {
   [key: string]: unknown;
 }
 
-export type ModelProvider = "openai" | "huggingface" | "securegpt" | "gemini";
+export type ModelProvider =
+  "openai" | "huggingface" | "securegpt" | "gemini" | "anthropic";
 
 export interface ModelBackend {
   readonly modelId: string;

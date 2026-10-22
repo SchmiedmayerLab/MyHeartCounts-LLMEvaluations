@@ -96,6 +96,7 @@ class NudgePermutationTester {
     private pythonServiceUrl = "http://localhost:8000",
     private secureGPTApiKey?: string | undefined,
     private geminiApiKey?: string | undefined,
+    private anthropicApiKey?: string | undefined,
     // Default matches the original fixed limit; raise via --max-tokens for verbose models.
     private maxTokens = DEFAULT_MAX_TOKENS,
   ) {}
@@ -562,6 +563,7 @@ class NudgePermutationTester {
           this.pythonServiceUrl,
           this.secureGPTApiKey,
           this.geminiApiKey,
+          this.anthropicApiKey,
         );
       } catch (error) {
         console.error(
@@ -804,6 +806,7 @@ const main = async () => {
   const openAIApiKey = process.env.OPENAI_API_KEY;
   const secureGPTApiKey = process.env.SECUREGPT_API_KEY;
   const geminiApiKey = process.env.GEMINI_API_KEY;
+  const anthropicApiKey = process.env.ANTHROPIC_API_KEY;
   const pythonServiceUrl = cliArgs.pythonServiceUrl ?? "http://localhost:8000";
 
   const modelsToTest = selectModels(cliArgs);
@@ -839,6 +842,14 @@ const main = async () => {
     process.exit(1);
   }
 
+  const needsAnthropic = modelsToTest.some((m) => m.provider === "anthropic");
+  if (needsAnthropic && !anthropicApiKey) {
+    console.error(
+      "ANTHROPIC_API_KEY environment variable is required for Anthropic models",
+    );
+    process.exit(1);
+  }
+
   if (cliArgs.maxPermutations) {
     console.log(
       `Starting nudge permutation testing (sample mode: ${cliArgs.maxPermutations} permutations${cliArgs.randomize ? ", randomly selected" : ""})...`,
@@ -854,6 +865,7 @@ const main = async () => {
     pythonServiceUrl,
     secureGPTApiKey,
     geminiApiKey,
+    anthropicApiKey,
     cliArgs.maxTokens,
   );
   if (cliArgs.contextsJsonPath && cliArgs.maxPermutations) {
