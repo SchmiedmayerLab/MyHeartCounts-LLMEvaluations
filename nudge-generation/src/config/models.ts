@@ -303,4 +303,35 @@ export const MODEL_CONFIGS: ModelConfig[] = [
       timeout: 120,
     },
   },
+  // Anthropic Claude API models
+  {
+    id: "claude-opus-5-5",
+    provider: "anthropic",
+    displayName: "Claude Opus 5.5",
+    enabled: true,
+    config: {
+      timeout: 180,
+      effort: "low",
+    },
+  },
+  {
+    id: "claude-sonnet-5-5",
+    provider: "anthropic",
+    displayName: "Claude Sonnet 5.5",
+    enabled: true,
+    config: {
+      timeout: 120,
+      effort: "low",
+    },
+  },
+  {
+    id: "claude-haiku-5-5",
+    provider: "anthropic",
+    displayName: "Claude Haiku 5.5",
+    enabled: true,
+    config: {
+      timeout: 60,
+      effort: "low",
+    },
+  },
 ];
