@@ -13,8 +13,17 @@ import {
   type ModelConfig,
 } from "../../../nudge-generation/src/config/models.js";
 
+type JudgeProvider = "openai" | "securegpt" | "gemini" | "anthropic";
+
+const JUDGE_PROVIDERS: readonly JudgeProvider[] = [
+  "openai",
+  "securegpt",
+  "gemini",
+  "anthropic",
+];
+
 type JudgeModelConfig = ModelConfig & {
-  provider: "openai" | "securegpt" | "gemini";
+  provider: JudgeProvider;
 };
 
 export interface GenerateJsonParams {
@@ -53,18 +62,17 @@ export class JudgeModelClient {
       throw new Error(`Unknown model id: ${modelId}`);
     }
     if (
-      modelConfig.provider !== "openai" &&
-      modelConfig.provider !== "securegpt" &&
-      modelConfig.provider !== "gemini"
+      !(JUDGE_PROVIDERS as readonly string[]).includes(modelConfig.provider)
     ) {
       throw new Error(
-        `Model provider ${modelConfig.provider} is unsupported for llm-as-judge. Use openai, securegpt, or gemini models.`,
+        `Model provider ${modelConfig.provider} is unsupported for llm-as-judge. Use ${JUDGE_PROVIDERS.join(", ")} models.`,
       );
     }
 
     const openAIApiKey = process.env.OPENAI_API_KEY;
     const secureGPTApiKey = process.env.SECUREGPT_API_KEY;
     const geminiApiKey = process.env.GEMINI_API_KEY;
+    const anthropicApiKey = process.env.ANTHROPIC_API_KEY;
     const judgeModelConfig = modelConfig as JudgeModelConfig;
     this.backend = BackendFactory.create(
       modelConfig,
@@ -72,6 +80,7 @@ export class JudgeModelClient {
       undefined,
       secureGPTApiKey,
       geminiApiKey,
+      anthropicApiKey,
     );
     this.modelConfig = judgeModelConfig;
   }
