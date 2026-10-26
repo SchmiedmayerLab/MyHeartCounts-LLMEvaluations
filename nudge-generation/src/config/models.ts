@@ -303,7 +303,7 @@ export const MODEL_CONFIGS: ModelConfig[] = [
       timeout: 120,
     },
   },
-  // Anthropic Claude API models
+  // Anthropic Claude API models (model-default effort; set config.effort to override)
   {
     id: "claude-opus-5-5",
     provider: "anthropic",
@@ -311,7 +311,6 @@ export const MODEL_CONFIGS: ModelConfig[] = [
     enabled: true,
     config: {
       timeout: 180,
-      effort: "low",
     },
   },
   {
@@ -321,7 +320,6 @@ export const MODEL_CONFIGS: ModelConfig[] = [
     enabled: true,
     config: {
       timeout: 120,
-      effort: "low",
     },
   },
   {
@@ -331,7 +329,6 @@ export const MODEL_CONFIGS: ModelConfig[] = [
     enabled: true,
     config: {
       timeout: 60,
-      effort: "low",
     },
   },
 ];

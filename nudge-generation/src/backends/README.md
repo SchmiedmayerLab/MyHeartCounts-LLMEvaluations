@@ -18,7 +18,7 @@ The backend system uses a factory pattern to create appropriate backend instance
 - **HuggingFacePythonBackend** - Implementation for local models via Python service (MLX + Transformers)
 - **SecureGPTBackend** - Implementation for SecureGPT API (supports OpenAI-style, Gemini, and Llama models)
 - **GeminiBackend** - Implementation for the Gemini Developer API (`GEMINI_API_KEY`)
-- **AnthropicBackend** - Implementation for the Claude API (`ANTHROPIC_API_KEY`); uses structured outputs and an explicit effort level (`config.effort`, default `low`)
+- **AnthropicBackend** - Implementation for the Claude API (`ANTHROPIC_API_KEY`); uses structured outputs and the model's default effort unless `config.effort` is set
 
 ## Adding a New Backend
 

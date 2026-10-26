@@ -19,12 +19,13 @@ export class AnthropicBackend implements ModelBackend {
   readonly modelId: string;
   readonly provider = "anthropic" as const;
   private anthropic: Anthropic;
-  // Set explicitly: Opus 5.5 and Haiku 5.5 default to "medium", Sonnet 5.5 to "high".
-  private effort: Effort;
+  // Unset means the model's own default effort (Opus 5.5 and Haiku 5.5: "medium",
+  // Sonnet 5.5: "high"), matching how the other backends leave reasoning at default.
+  private effort: Effort | undefined;
 
   constructor(config: ModelConfig, apiKey: string) {
     this.modelId = config.id;
-    this.effort = (config.config?.effort as Effort | undefined) ?? "low";
+    this.effort = config.config?.effort as Effort | undefined;
     // Retries are handled by the SDK (429/5xx/connection errors).
     this.anthropic = new Anthropic({ apiKey, maxRetries: 4 });
   }
@@ -56,7 +57,7 @@ export class AnthropicBackend implements ModelBackend {
         max_tokens: maxTokens,
         messages: [{ role: "user", content: prompt }],
         output_config: {
-          effort: this.effort,
+          ...(this.effort ? { effort: this.effort } : {}),
           // Moves constraints structured outputs can't enforce (e.g. minItems: 7)
           // into the schema descriptions instead of rejecting the request.
           format: jsonSchemaOutputFormat(
