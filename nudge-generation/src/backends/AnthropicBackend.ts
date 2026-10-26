@@ -6,6 +6,7 @@
 // SPDX-License-Identifier: MIT
 //
 
+import { appendFileSync } from "node:fs";
 import Anthropic from "@anthropic-ai/sdk";
 import { jsonSchemaOutputFormat } from "@anthropic-ai/sdk/helpers/json-schema";
 import { type ModelBackend, type GenerateOptions } from "./ModelBackend.js";
@@ -65,6 +66,20 @@ export class AnthropicBackend implements ModelBackend {
       },
       { timeout },
     );
+
+    // Optional per-call token log (JSONL) for cost accounting across a batch run.
+    const usageLogPath = process.env.ANTHROPIC_USAGE_LOG;
+    if (usageLogPath) {
+      appendFileSync(
+        usageLogPath,
+        JSON.stringify({
+          timestamp: new Date().toISOString(),
+          model: this.modelId,
+          stopReason: response.stop_reason,
+          usage: response.usage,
+        }) + "\n",
+      );
+    }
 
     // No refusal fallback on purpose: a nudge written by a fallback model would be
     // attributed to the wrong generator/judge in the experiment results.
