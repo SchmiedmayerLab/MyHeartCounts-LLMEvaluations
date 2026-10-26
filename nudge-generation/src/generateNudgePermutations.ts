@@ -12,7 +12,10 @@ import * as path from "path";
 import { fileURLToPath } from "url";
 import { BackendFactory } from "./backends/BackendFactory.js";
 import { HuggingFacePythonBackend } from "./backends/HuggingFacePythonBackend.js";
-import { type ModelBackend } from "./backends/ModelBackend.js";
+import {
+  type GenerateOptions,
+  type ModelBackend,
+} from "./backends/ModelBackend.js";
 import { MODEL_CONFIGS, type ModelConfig } from "./config/models.js";
 import {
   buildPrompt,
@@ -99,6 +102,8 @@ class NudgePermutationTester {
     private anthropicApiKey?: string | undefined,
     // Default matches the original fixed limit; raise via --max-tokens for verbose models.
     private maxTokens = DEFAULT_MAX_TOKENS,
+    // Submit each batch-capable model's contexts as one asynchronous batch (--batch).
+    private useBatch = false,
   ) {}
 
   private getActivityTypeContext(preferredWorkoutTypes: string): string {
@@ -150,11 +155,11 @@ class NudgePermutationTester {
     return activityTypeContext;
   }
 
-  private async generateNudgesForContext(
+  // Everything in a result row except the model's response, shared by the sync and batch paths.
+  private buildResultBase(
     context: TestContext,
-    backend: ModelBackend,
     modelConfig: ModelConfig,
-  ): Promise<TestResult> {
+  ): Omit<TestResult, "llmResponse" | "latencyMs" | "error"> {
     const promptConstants = loadPromptConstants();
     const genderContext = getContextSnippet(
       promptConstants,
@@ -194,59 +199,84 @@ class NudgePermutationTester {
       { preferredNotificationTime: context.preferredNotificationTime },
     );
 
-    const prompt = buildPrompt(context);
+    return {
+      context,
+      modelId: modelConfig.id,
+      provider: modelConfig.provider,
+      backendType: modelConfig.provider,
+      genderContext,
+      ageContext,
+      diseaseContext,
+      stageContext,
+      educationContext,
+      languageContext,
+      activityTypeContext,
+      notificationTimeContext,
+      fullPrompt: buildPrompt(context),
+    };
+  }
+
+  private buildGenerateOptions(modelConfig: ModelConfig): GenerateOptions {
+    const timeout =
+      modelConfig.config?.timeout ? modelConfig.config.timeout * 1000 : 60000;
+    return {
+      maxTokens: this.maxTokens,
+      temperature: 0.7,
+      timeout,
+    };
+  }
+
+  private async generateNudgesForContext(
+    context: TestContext,
+    backend: ModelBackend,
+    modelConfig: ModelConfig,
+  ): Promise<TestResult> {
+    const base = this.buildResultBase(context, modelConfig);
     const startTime = Date.now();
 
     try {
-      const timeout =
-        modelConfig.config?.timeout ? modelConfig.config.timeout * 1000 : 60000;
-      const options = {
-        maxTokens: this.maxTokens,
-        temperature: 0.7,
-        timeout,
-      };
-
-      const llmResponse = await backend.generate(prompt, options);
-      const latencyMs = Date.now() - startTime;
-
-      return {
-        context,
-        modelId: modelConfig.id,
-        provider: modelConfig.provider,
-        backendType: modelConfig.provider,
-        genderContext,
-        ageContext,
-        diseaseContext,
-        stageContext,
-        educationContext,
-        languageContext,
-        activityTypeContext,
-        notificationTimeContext,
-        fullPrompt: prompt,
-        llmResponse,
-        latencyMs,
-      };
+      const llmResponse = await backend.generate(
+        base.fullPrompt,
+        this.buildGenerateOptions(modelConfig),
+      );
+      return { ...base, llmResponse, latencyMs: Date.now() - startTime };
     } catch (error) {
-      const latencyMs = Date.now() - startTime;
       return {
-        context,
-        modelId: modelConfig.id,
-        provider: modelConfig.provider,
-        backendType: modelConfig.provider,
-        genderContext,
-        ageContext,
-        diseaseContext,
-        stageContext,
-        educationContext,
-        languageContext,
-        activityTypeContext,
-        notificationTimeContext,
-        fullPrompt: prompt,
+        ...base,
         llmResponse: "",
-        latencyMs,
+        latencyMs: Date.now() - startTime,
         error: error instanceof Error ? error.message : String(error),
       };
     }
+  }
+
+  // One asynchronous batch for all contexts. Rows keep the input context order;
+  // latencyMs is left empty because a batch has no per-request latency.
+  private async generateNudgesForContextsBatch(
+    contexts: TestContext[],
+    backend: ModelBackend & Required<Pick<ModelBackend, "generateBatch">>,
+    modelConfig: ModelConfig,
+  ): Promise<TestResult[]> {
+    const bases = contexts.map((context) =>
+      this.buildResultBase(context, modelConfig),
+    );
+    const customIdFor = (index: number) =>
+      `ctx-${String(index).padStart(5, "0")}`;
+    const outcomes = await backend.generateBatch(
+      bases.map((base, index) => ({
+        customId: customIdFor(index),
+        prompt: base.fullPrompt,
+      })),
+      this.buildGenerateOptions(modelConfig),
+    );
+    return bases.map((base, index) => {
+      const outcome = outcomes.get(customIdFor(index)) ?? {
+        error: "No result returned for this request in the batch",
+      };
+      return "text" in outcome ?
+          { ...base, llmResponse: outcome.text }
+        : { ...base, llmResponse: "", error: outcome.error };
+    });
   }
 
   private generateAllPermutations(
@@ -516,6 +546,54 @@ class NudgePermutationTester {
     return `_full${requirements}`;
   }
 
+  // Runs one model over all contexts (as one batch with --batch when the backend
+  // supports it, otherwise one request at a time); returns the updated progress count.
+  private async runModel(
+    modelConfig: ModelConfig,
+    backend: ModelBackend,
+    permutationsToTest: TestContext[],
+    completedSoFar: number,
+    totalTests: number,
+  ): Promise<number> {
+    let completed = completedSoFar;
+    if (this.useBatch && backend.generateBatch) {
+      console.log(
+        `Submitting ${permutationsToTest.length} requests as one batch (model: ${modelConfig.id})...`,
+      );
+      const batchBackend = backend as ModelBackend &
+        Required<Pick<ModelBackend, "generateBatch">>;
+      const batchResults = await this.generateNudgesForContextsBatch(
+        permutationsToTest,
+        batchBackend,
+        modelConfig,
+      );
+      this.results.push(...batchResults);
+      return completed + batchResults.length;
+    }
+    if (this.useBatch) {
+      console.warn(
+        `Warning: ${modelConfig.provider} backend has no batch mode; running ${modelConfig.id} synchronously.`,
+      );
+    }
+
+    for (const context of permutationsToTest) {
+      console.log(
+        `Processing permutation ${completed + 1}/${totalTests} (model: ${modelConfig.id})...`,
+      );
+      const result = await this.generateNudgesForContext(
+        context,
+        backend,
+        modelConfig,
+      );
+      this.results.push(result);
+      completed++;
+
+      // Add small delay to avoid rate limiting
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return completed;
+  }
+
   async runAllPermutations(
     maxPermutations?: number,
     randomize = false,
@@ -572,22 +650,13 @@ class NudgePermutationTester {
         continue;
       }
 
-      // Test each permutation with this model
-      for (const context of permutationsToTest) {
-        console.log(
-          `Processing permutation ${completed + 1}/${totalTests} (model: ${modelConfig.id})...`,
-        );
-        const result = await this.generateNudgesForContext(
-          context,
-          backend,
-          modelConfig,
-        );
-        this.results.push(result);
-        completed++;
-
-        // Add small delay to avoid rate limiting
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
+      completed = await this.runModel(
+        modelConfig,
+        backend,
+        permutationsToTest,
+        completed,
+        totalTests,
+      );
     }
 
     const modelIds = this.buildModelIdsLabel();
@@ -629,6 +698,7 @@ const parseCLIArgs = (): {
   outputDir?: string;
   contextsJsonPath?: string;
   maxTokens?: number;
+  batch: boolean;
 } => {
   const args = process.argv.slice(2);
   const result: {
@@ -642,10 +712,12 @@ const parseCLIArgs = (): {
     outputDir?: string;
     contextsJsonPath?: string;
     maxTokens?: number;
+    batch: boolean;
   } = {
     randomize: false,
     requireStageOfChange: false,
     requireComorbidity: false,
+    batch: false,
   };
 
   if (args.includes("--sample")) {
@@ -693,6 +765,10 @@ const parseCLIArgs = (): {
   if (args.includes("--contexts-json")) {
     const index = args.indexOf("--contexts-json");
     result.contextsJsonPath = args[index + 1];
+  }
+
+  if (args.includes("--batch")) {
+    result.batch = true;
   }
 
   if (args.includes("--max-tokens")) {
@@ -867,6 +943,7 @@ const main = async () => {
     geminiApiKey,
     anthropicApiKey,
     cliArgs.maxTokens,
+    cliArgs.batch,
   );
   if (cliArgs.contextsJsonPath && cliArgs.maxPermutations) {
     console.warn(

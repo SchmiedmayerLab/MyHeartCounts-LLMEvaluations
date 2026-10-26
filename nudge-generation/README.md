@@ -140,6 +140,7 @@ The script supports the following CLI arguments:
 - `--require-comorbidity` - Only generate/test permutations where a disease/comorbidity is provided (non-null)
 - `--contexts-json <path>` - Load explicit patient contexts from a JSON array (uses provided contexts instead of generated permutations/sample mode)
 - `--max-tokens <n>` - Maximum tokens per model response (default: 512)
+- `--batch` - For Anthropic models, submit all contexts as one [Message Batches API](https://platform.claude.com/docs/en/build-with-claude/batch-processing) request (50% of standard price, results usually within an hour, at most 24 hours). Request bodies are identical to the synchronous path; rows keep the input context order and `latencyMs` is left empty. Other providers ignore it and run synchronously.
 - `--timeout <seconds>` - Override default generation timeout (default: 60s)
 
 ### Shared Prompt Constants
