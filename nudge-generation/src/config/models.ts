@@ -331,4 +331,36 @@ export const MODEL_CONFIGS: ModelConfig[] = [
       timeout: 60,
     },
   },
+  // Stanford AI API Gateway models (STANFORD_AI_GATEWAY_API_KEY). `gatewayModel` is the
+  // gateway's model name; the `stanford-` id keeps each distinct from its direct-provider config.
+  {
+    id: "stanford-kimi-k3",
+    provider: "stanford-ai-gateway",
+    displayName: "Kimi K3 (Stanford AI Gateway)",
+    enabled: true,
+    config: {
+      gatewayModel: "Kimi K3",
+      timeout: 180,
+    },
+  },
+  {
+    id: "stanford-gemini-3.7-flash",
+    provider: "stanford-ai-gateway",
+    displayName: "Gemini 3.7 Flash (Stanford AI Gateway)",
+    enabled: true,
+    config: {
+      gatewayModel: "gemini-3.7-flash",
+      timeout: 60,
+    },
+  },
+  {
+    id: "stanford-gpt-6.1-sol",
+    provider: "stanford-ai-gateway",
+    displayName: "GPT-6.1 Sol (Stanford AI Gateway)",
+    enabled: true,
+    config: {
+      gatewayModel: "gpt-6.1-sol",
+      timeout: 120,
+    },
+  },
 ];

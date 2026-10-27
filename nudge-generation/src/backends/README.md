@@ -19,6 +19,7 @@ The backend system uses a factory pattern to create appropriate backend instance
 - **SecureGPTBackend** - Implementation for SecureGPT API (supports OpenAI-style, Gemini, and Llama models)
 - **GeminiBackend** - Implementation for the Gemini Developer API (`GEMINI_API_KEY`)
 - **AnthropicBackend** - Implementation for the Claude API (`ANTHROPIC_API_KEY`); uses structured outputs and the model's default effort unless `config.effort` is set
+- **StanfordAIGatewayBackend** - Implementation for Stanford's AI API Gateway (`STANFORD_AI_GATEWAY_API_KEY`, `https://aiapi-prod.stanford.edu/v1`), via the OpenAI client. Model ids are prefixed `stanford-` (e.g. `stanford-gpt-6.1-sol`) and `config.gatewayModel` holds the gateway's model name; reasoning is left at each model's default
 
 ## Adding a New Backend
 

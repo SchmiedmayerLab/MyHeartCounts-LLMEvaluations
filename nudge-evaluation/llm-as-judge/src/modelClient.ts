@@ -13,13 +13,15 @@ import {
   type ModelConfig,
 } from "../../../nudge-generation/src/config/models.js";
 
-type JudgeProvider = "openai" | "securegpt" | "gemini" | "anthropic";
+type JudgeProvider =
+  "openai" | "securegpt" | "gemini" | "anthropic" | "stanford-ai-gateway";
 
 const JUDGE_PROVIDERS: readonly JudgeProvider[] = [
   "openai",
   "securegpt",
   "gemini",
   "anthropic",
+  "stanford-ai-gateway",
 ];
 
 type JudgeModelConfig = ModelConfig & {
@@ -73,6 +75,7 @@ export class JudgeModelClient {
     const secureGPTApiKey = process.env.SECUREGPT_API_KEY;
     const geminiApiKey = process.env.GEMINI_API_KEY;
     const anthropicApiKey = process.env.ANTHROPIC_API_KEY;
+    const stanfordAIGatewayApiKey = process.env.STANFORD_AI_GATEWAY_API_KEY;
     const judgeModelConfig = modelConfig as JudgeModelConfig;
     this.backend = BackendFactory.create(
       modelConfig,
@@ -81,6 +84,7 @@ export class JudgeModelClient {
       secureGPTApiKey,
       geminiApiKey,
       anthropicApiKey,
+      stanfordAIGatewayApiKey,
     );
     this.modelConfig = judgeModelConfig;
   }

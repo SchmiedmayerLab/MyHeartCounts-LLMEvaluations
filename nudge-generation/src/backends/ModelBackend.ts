@@ -15,7 +15,12 @@ export interface GenerateOptions {
 }
 
 export type ModelProvider =
-  "openai" | "huggingface" | "securegpt" | "gemini" | "anthropic";
+  | "openai"
+  | "huggingface"
+  | "securegpt"
+  | "gemini"
+  | "anthropic"
+  | "stanford-ai-gateway";
 
 export interface BatchPrompt {
   customId: string;

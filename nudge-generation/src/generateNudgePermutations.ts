@@ -15,6 +15,7 @@ import { HuggingFacePythonBackend } from "./backends/HuggingFacePythonBackend.js
 import {
   type GenerateOptions,
   type ModelBackend,
+  type ModelProvider,
 } from "./backends/ModelBackend.js";
 import { MODEL_CONFIGS, type ModelConfig } from "./config/models.js";
 import {
@@ -100,6 +101,7 @@ class NudgePermutationTester {
     private secureGPTApiKey?: string | undefined,
     private geminiApiKey?: string | undefined,
     private anthropicApiKey?: string | undefined,
+    private stanfordAIGatewayApiKey?: string | undefined,
     // Default matches the original fixed limit; raise via --max-tokens for verbose models.
     private maxTokens = DEFAULT_MAX_TOKENS,
     // Submit each batch-capable model's contexts as one asynchronous batch (--batch).
@@ -642,6 +644,7 @@ class NudgePermutationTester {
           this.secureGPTApiKey,
           this.geminiApiKey,
           this.anthropicApiKey,
+          this.stanfordAIGatewayApiKey,
         );
       } catch (error) {
         console.error(
@@ -877,12 +880,30 @@ const selectModels = (
   return models;
 };
 
+// Exits if any selected model's provider is missing its API key.
+const requireApiKeys = (
+  modelsToTest: ModelConfig[],
+  requirements: Array<
+    [provider: ModelProvider, envVar: string, label: string, key?: string]
+  >,
+) => {
+  for (const [provider, envVar, label, key] of requirements) {
+    if (!key && modelsToTest.some((m) => m.provider === provider)) {
+      console.error(
+        `${envVar} environment variable is required for ${label} models`,
+      );
+      process.exit(1);
+    }
+  }
+};
+
 const main = async () => {
   const cliArgs = parseCLIArgs();
   const openAIApiKey = process.env.OPENAI_API_KEY;
   const secureGPTApiKey = process.env.SECUREGPT_API_KEY;
   const geminiApiKey = process.env.GEMINI_API_KEY;
   const anthropicApiKey = process.env.ANTHROPIC_API_KEY;
+  const stanfordAIGatewayApiKey = process.env.STANFORD_AI_GATEWAY_API_KEY;
   const pythonServiceUrl = cliArgs.pythonServiceUrl ?? "http://localhost:8000";
 
   const modelsToTest = selectModels(cliArgs);
@@ -894,37 +915,18 @@ const main = async () => {
     process.exit(1);
   }
 
-  const needsOpenAI = modelsToTest.some((m) => m.provider === "openai");
-  if (needsOpenAI && !openAIApiKey) {
-    console.error(
-      "OPENAI_API_KEY environment variable is required for OpenAI models",
-    );
-    process.exit(1);
-  }
-
-  const needsSecureGPT = modelsToTest.some((m) => m.provider === "securegpt");
-  if (needsSecureGPT && !secureGPTApiKey) {
-    console.error(
-      "SECUREGPT_API_KEY environment variable is required for SecureGPT models",
-    );
-    process.exit(1);
-  }
-
-  const needsGemini = modelsToTest.some((m) => m.provider === "gemini");
-  if (needsGemini && !geminiApiKey) {
-    console.error(
-      "GEMINI_API_KEY environment variable is required for Gemini models",
-    );
-    process.exit(1);
-  }
-
-  const needsAnthropic = modelsToTest.some((m) => m.provider === "anthropic");
-  if (needsAnthropic && !anthropicApiKey) {
-    console.error(
-      "ANTHROPIC_API_KEY environment variable is required for Anthropic models",
-    );
-    process.exit(1);
-  }
+  requireApiKeys(modelsToTest, [
+    ["openai", "OPENAI_API_KEY", "OpenAI", openAIApiKey],
+    ["securegpt", "SECUREGPT_API_KEY", "SecureGPT", secureGPTApiKey],
+    ["gemini", "GEMINI_API_KEY", "Gemini", geminiApiKey],
+    ["anthropic", "ANTHROPIC_API_KEY", "Anthropic", anthropicApiKey],
+    [
+      "stanford-ai-gateway",
+      "STANFORD_AI_GATEWAY_API_KEY",
+      "Stanford AI Gateway",
+      stanfordAIGatewayApiKey,
+    ],
+  ]);
 
   if (cliArgs.maxPermutations) {
     console.log(
@@ -942,6 +944,7 @@ const main = async () => {
     secureGPTApiKey,
     geminiApiKey,
     anthropicApiKey,
+    stanfordAIGatewayApiKey,
     cliArgs.maxTokens,
     cliArgs.batch,
   );

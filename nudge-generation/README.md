@@ -46,6 +46,11 @@ export SECUREGPT_API_KEY="your-securegpt-api-key-here"
 
 **Note:** The machine must be connected to the full Stanford VPN for SecureGPT API to work.
 
+**For Stanford AI API Gateway models** (`stanford-`-prefixed ids such as `stanford-kimi-k3`, `stanford-gemini-3.7-flash`, `stanford-gpt-6.1-sol`):
+```bash
+export STANFORD_AI_GATEWAY_API_KEY="your-stanford-ai-gateway-key-here"
+```
+
 ### 3. Setup Python Service (for local models)
 
 If you want to test local models, you need to set up the Python service:
