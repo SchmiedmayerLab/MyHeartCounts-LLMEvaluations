@@ -363,4 +363,64 @@ export const MODEL_CONFIGS: ModelConfig[] = [
       timeout: 120,
     },
   },
+  {
+    id: "stanford-gpt-5",
+    provider: "stanford-ai-gateway",
+    displayName: "GPT-5 (Stanford AI Gateway)",
+    enabled: true,
+    config: {
+      gatewayModel: "gpt-5",
+      timeout: 180,
+    },
+  },
+  {
+    id: "stanford-gpt-5.2",
+    provider: "stanford-ai-gateway",
+    displayName: "GPT-5.2 (Stanford AI Gateway)",
+    enabled: true,
+    config: {
+      gatewayModel: "gpt-5.2",
+      timeout: 180,
+    },
+  },
+  {
+    id: "stanford-gpt-5.6-luna",
+    provider: "stanford-ai-gateway",
+    displayName: "GPT-5.6 Luna (Stanford AI Gateway)",
+    enabled: true,
+    config: {
+      gatewayModel: "gpt-5.6-luna",
+      timeout: 180,
+    },
+  },
+  {
+    id: "stanford-gpt-5.6-terra",
+    provider: "stanford-ai-gateway",
+    displayName: "GPT-5.6 Terra (Stanford AI Gateway)",
+    enabled: true,
+    config: {
+      gatewayModel: "gpt-5.6-terra",
+      timeout: 180,
+    },
+  },
+  {
+    id: "stanford-gpt-5.6-sol",
+    provider: "stanford-ai-gateway",
+    displayName: "GPT-5.6 Sol (Stanford AI Gateway)",
+    enabled: true,
+    config: {
+      gatewayModel: "gpt-5.6-sol",
+      timeout: 180,
+    },
+  },
+  {
+    id: "stanford-gpt-6-luna",
+    provider: "stanford-ai-gateway",
+    displayName: "GPT-6 Luna (Stanford AI Gateway)",
+    enabled: true,
+    config: {
+      gatewayModel: "gpt-6-luna",
+      timeout: 180,
+    },
+  },
 ];
