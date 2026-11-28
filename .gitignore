@@ -149,7 +149,13 @@ __pycache__/
 
 *.csv
 *.ipynb
-data/
+# Local working data stays untracked; only the public manuscript data release is committed.
+data/*
+!data/README.md
+!data/rubric.csv
+!data/rubric.csv.license
+!data/*-corpus/
+!data/*-corpus/**
 analysis_temp/
 plots/
 reports/
