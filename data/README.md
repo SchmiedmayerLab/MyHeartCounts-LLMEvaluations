@@ -50,9 +50,10 @@ There is one row per nudge, with these columns:
   `stage_of_change`, `education_level`, `language`, `preferred_notification_time`) and the
   `*_context` sentences inserted into the prompt.
 
-The calibration and negative-control files also include `full_prompt`, the exact generation
-prompt. The leaderboard file instead has `context_index` (1–72) and `nudge_index` (1–7 within one
-generation call). Its nudge IDs have the form `<model>_ctx<NNN>_n<k>`.
+Every file also includes `full_prompt`, the exact generation prompt. The leaderboard file also has
+`context_index` (1–72) and `nudge_index` (1–7 within one generation call). Its nudge IDs have the
+form `<model>_ctx<NNN>_n<k>`, and its contexts are entries 1–72 of
+`nudge-generation/config/patient-contexts/patient_contexts_large_seed1337.json`.
 
 ### `llm_judge_ratings/<judge>.csv`
 
