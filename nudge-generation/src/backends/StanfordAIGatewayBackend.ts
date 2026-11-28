@@ -6,6 +6,7 @@
 // SPDX-License-Identifier: MIT
 //
 
+import { appendFileSync } from "node:fs";
 import { OpenAI } from "openai";
 import { type ModelBackend, type GenerateOptions } from "./ModelBackend.js";
 import { type ModelConfig } from "../config/models.js";
@@ -88,6 +89,21 @@ export class StanfordAIGatewayBackend implements ModelBackend {
       );
 
       clearTimeout(timeoutId);
+      // Optional per-call token log (JSONL) for cost accounting, as in AnthropicBackend.
+      // `usage` includes reasoning tokens where the gateway reports them.
+      const usageLogPath = process.env.STANFORD_AI_GATEWAY_USAGE_LOG;
+      if (usageLogPath) {
+        appendFileSync(
+          usageLogPath,
+          JSON.stringify({
+            timestamp: new Date().toISOString(),
+            model: this.modelId,
+            gatewayModel: this.gatewayModel,
+            finishReason: response.choices[0]?.finish_reason,
+            usage: response.usage,
+          }) + "\n",
+        );
+      }
       const choice = response.choices[0];
       if (choice.finish_reason === "length") {
         throw new Error("Stanford AI Gateway response truncated at max tokens");
