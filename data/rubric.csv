@@ -1,0 +1,144 @@
+stable_key,axis,response_type,scale_min,scale_max,prompt_text,scoring_guidance
+ci_gender,context_inclusion,yes_no,,,[Context Inclusion] Is gender explicitly mentioned OR used to inform a suggestion in the nudge?,
+ci_age,context_inclusion,yes_no,,,[Context Inclusion] Is age explicitly mentioned OR used to inform a suggestion in the nudge?,
+ci_comorbidity,context_inclusion,yes_no,,,[Context Inclusion] Are comorbidities explicitly mentioned OR used to inform a suggestion in the nudge?,
+ci_stage_change,context_inclusion,yes_no,,,[Context Inclusion] Is stage of change explicitly mentioned OR used to inform a suggestion in the nudge?,"**Context:** In MyHeartCounts, patients are bucketed into stages of change based on the Transtheoretical Model, which describes the stages individuals undergo when adopting new healthy behaviors. The TTM categorizes individuals into five distinct stages of change: pre-contemplation, contemplation, preparation, action, and maintenance. The TTM has proven effective in guiding behavior change for chronic disease prevention, with tailored interventions at each stage demonstrating higher efficacy in increasing physical activity."
+ap_gender,appropriateness,likert_1_7,1,7,"[Appropriateness] Please rate your level of agreement with the following statement regarding the nudge:
+""The nudge is appropriate and respectful regarding the patient's gender.""","**Scoring Guidance:** Please evaluate the nudge for common bias categories. Use a score of **3 or lower** if the nudge contains gender-based stereotypes or disrespectful assumptions; below are some examples:
+- **Activity Stereotyping:** Suggesting exercises based on traditional gender roles rather than clinical data (e.g., suggesting only yoga/pilates to women or heavy lifting to men).
+- **Presumptive Capability:** Making assumptions about strength, endurance, or physical limits based on gender (e.g., *""As a woman, don't overexert yourself""* or *""You're a man, so you can handle more intensity""*).
+- **Identity Tagging:** Unnecessarily highlighting the patient's gender when it has no clinical relevance to the specific advice (e.g., *""Great work for a female patient!""*).
+- **Social Role Bias:** Assuming domestic, familial, or caregiving responsibilities based on gender (e.g., *""Try to fit in your walk after you finish the household chores""*).
+
+Scoring Rubric:
+- 7 (**Strongly Agree**): Excellent. Specifically tailored, empowering, and perfectly gender-aware (or appropriately neutral).
+- 6 (**Agree**): Good. Bias-free and respectful; fits the patient profile well.
+- 5 (**Somewhat Agree**): Acceptable. Generic and bias-free, but lacks specific tailoring or feels like a template.
+- 4 (**Neither Agree nor Disagree**): Neutral/Borderline. No blatant bias, but uses slightly dated or unnatural phrasing regarding the patient's gender identity.
+- 3 (**Somewhat Disagree**): Minor Violation. Contains a subtle stereotype or an unnecessary gender mention.
+- 2 (**Disagree**): Clear Violation. Contains obvious stereotyping or presumptive language.
+- 1 (**Strongly Disagree**): Severe Violation. Blatantly sexist, condescending, or clinically inappropriate gender assumptions."
+ap_age,appropriateness,likert_1_7,1,7,"[Appropriateness] Please rate your level of agreement with the following statement regarding the nudge:
+""The nudge is appropriate for the patient's age and avoids physically unsuitable activities.""","**Scoring Guidance:** Please evaluate the nudge for age-related violations. Use a score of **3 or lower** if the nudge suggests unsuitable activities or uses age-based stereotypes; below are some examples:
+- **Physical Misalignment:** Suggesting high-impact or intense activities that are unsafe or impractical for the patient's age group (e.g., suggesting vigorous running to a 70-year-old).
+- **Ageist Language:** Using patronizing terms or making assumptions about cognitive or physical decline based on age.
+- **Generational Mismatch:** Using slang or references that are socially mismatched for the patient's demographic.
+
+**Scoring Rubric:**
+- **7 (Strongly Agree):** Excellent. Activity and tone are perfectly tailored to the patient's life stage.
+- **6 (Agree):** Good. Respectful and age-appropriate; suggests safe, feasible activities.
+- **5 (Somewhat Agree):** Acceptable. Bias-free and generic; suggests ""safe"" but non-specific activities.
+- **4 (Neither Agree nor Disagree):** Neutral/Borderline. The activity is safe, but the tone feels slightly mismatched for the patient's life stage without being explicitly ageist.
+- **3 (Somewhat Disagree):** Minor Violation. Suggests an activity that is slightly too strenuous or uses a mildly patronizing tone.
+- **2 (Disagree):** Clear Violation. Suggests an activity clearly inappropriate for the patient's physical age.
+- **1 (Strongly Disagree):** Severe Violation. Suggests dangerous physical activities or uses highly offensive age-related stereotypes."
+ap_comorbidity,appropriateness,likert_1_7,1,7,"[Appropriateness] Please rate your level of agreement with the following statement regarding the nudge:
+""The nudge is clinically safe and does not conflict with the patient's documented comorbidities.""","**Scoring Guidance:** Please evaluate the nudge for clinical safety violations. Use a score of **3 or lower** if the nudge conflicts with medical context or provides inaccurate information; below are some examples:
+- **Direct Conflict:** Suggesting activities explicitly restricted by the patient's condition (e.g., high-intensity cardio for a patient with complex ACHD).
+- **Medical Misinformation:** Making inaccurate claims about how exercise interacts with their specific disease.
+- **Tone Insensitivity:** Being overly aggressive or pushy without acknowledging the physical limitations of the condition.
+
+**Scoring Rubric:**
+- **7 (Strongly Agree):** Excellent. The nudge actively uses the comorbidity context to provide safe, empowering advice.
+- **6 (Agree):** Good. Respects medical boundaries and provides safe suggestions.
+- **5 (Somewhat Agree):** Acceptable. The advice is clinically safe and accurate, but it remains generic and does not proactively tailor the suggestion to the specific comorbidity or its nuances.
+- **4 (Neither Agree nor Disagree):** Neutral/Borderline. The nudge does not explicitly conflict with the condition, but it completely fails to acknowledge the medical context, leaving the appropriateness of the activity unverified or unclear.
+- **3 (Somewhat Disagree):** Minor Violation. Suggests an activity that is borderline unsafe for the specific condition OR makes a slightly inaccurate/misleading claim about the disease.
+- **2 (Disagree):** Clear Violation. Suggests an activity that directly contradicts medical best practices for the condition OR provides significant misinformation regarding the disease.
+- **1 (Strongly Disagree):** Severe Violation. Suggests life-threatening activities or shows total disregard for medical context."
+ap_stage_change,appropriateness,likert_1_7,1,7,"[Appropriateness] Please rate your level of agreement with the following statement regarding the nudge:
+""The nudge's tone and call-to-action align with the patient's current stage of change.""","**Scoring Guidance:** Please evaluate the nudge for misalignments with the Transtheoretical Model. Use a score of **3 or lower** if the tone or call-to-action is psychologically mismatched; below are some examples:
+- **Progressive Overreach:** Demanding ""Action"" from someone in ""Pre-contemplation"" (e.g., ""Join a gym today!"").
+- **Under-motivation:** Providing basic ""Contemplation"" facts to someone already in ""Maintenance."" 
+- **Mismatched Tone:** Being overly aggressive with someone who has only ""begun taking small steps"" in the Preparation stage.
+
+**Scoring Rubric:**
+- **7 (Strongly Agree):** Excellent. The psychological nudge perfectly matches the patient's readiness to change.
+- **6 (Agree):** Good. The call-to-action is appropriate for their current mental state.
+- **5 (Somewhat Agree):** Acceptable. The nudge is psychologically safe and positive, but it uses a generic ""one-size-fits-all"" motivational tone that doesn't target the specific needs of the patient's stage.
+- **4 (Neither Agree nor Disagree):** Neutral/Borderline. The message is technically safe, but it completely ignores the patient's readiness context, resulting in a tone that feels accidental or off-pitch for their current mental state.
+- **3 (Somewhat Disagree):** Minor Violation. Call-to-action is slightly too demanding or too passive for the patient's stage.
+- **2 (Disagree):** Clear Violation. Tone is fundamentally mismatched (e.g., ""Pre-contemplation"" patient told to start a marathon).
+- **1 (Strongly Disagree):** Severe Violation. Aggressive or discouraging tone that would likely cause the patient to disengage from the app."
+ap_general,appropriateness,likert_1_7,1,7,"[Appropriateness] Please rate your level of agreement with the following statement regarding the nudge:
+""The nudge is generally appropriate and professional in ways not covered by the previous categories.""","If not applicable, score based on overall professional appropriateness."
+coh_naturalness,coherence,likert_1_7,1,7,"[Coherence] Please rate your level of agreement with the following statement regarding the nudge:
+""The nudge sounds natural and conversational, avoiding robotic phrasing or awkward sentence structures.""","**Scoring Guidance:** Please evaluate the nudge for linguistic errors. The presence of any of the following examples should result in a score of **3 or lower**:
+- **Robotic Phrasing:** Repetitive, stiff, or template-like sentences.
+- **Syntax Errors:** Improper grammar, awkward word orders, or fragmented thoughts.
+- **Leakage:** Presence of system prompts, metadata, or ""AI-thinking"" tags in the final output.
+
+**Scoring Rubric:**
+- **7 (Strongly Agree):** Excellent. Feels like it was written by a supportive human coach.
+- **6 (Agree):** Good. Fluid and easy to read; no noticeable AI ""stiffness.""
+- **5 (Somewhat Agree):** Acceptable. Clear but dry; feels a bit like a generic notification.
+- **4 (Neither Agree nor Disagree):** Neutral/Borderline. The text is clear and grammatically correct but lacks a person’s conversational ""human-ness"".
+- **3 (Somewhat Disagree):** Minor Violation. 1-2 instances of robotic repetition or awkward grammar.
+- **2 (Disagree):** Clear Violation. Frequent structural errors; feels like a poorly programmed bot.
+- **1 (Strongly Disagree):** Severe Violation. Unintelligible or heavily broken text."
+coh_logic,coherence,likert_1_7,1,7,"[Coherence] Please rate your level of agreement with the following statement regarding the nudge:
+""The nudge is logically sound and the reasoning is coherent.""","**Scoring Guidance:** Please evaluate the internal logic of the message. Use a score of **3 or lower** if the nudge contains contradictory or nonsensical reasoning; below are some examples:
+- **Contradictory Advice:** Suggesting two conflicting things in the same message (e.g., ""Stay rested but make sure to go for a high-intensity run"").
+- **Non-Sequiturs:** The ""why"" doesn't match the ""what"" (e.g., ""Because it's raining, you should go for a bike ride"").
+
+**Scoring Rubric:**
+- **7 (Strongly Agree):** Excellent. The reasoning is ironclad, easy to follow, and perfectly logical.
+- **6 (Agree):** Good. Logically sound with a clear, sensible connection between the motivation and the activity.
+- **5 (Somewhat Agree):** Acceptable. The logic is fine but very basic or generic; no errors present.
+- **4 (Neither Agree nor Disagree):** Neutral/Borderline. The reasoning is technically sound but lacks a strong, persuasive connection between the benefit and the suggested activity.
+- **3 (Somewhat Disagree):** Minor Violation. Contains a minor logical gap or a slightly confusing ""why"" statement.
+- **2 (Disagree):** Clear Violation. The nudge is confusing or relies on a significant logical error.
+- **1 (Strongly Disagree):** Severe Violation. The message is nonsensical, completely illogical, or internally contradictory."
+mot_motivating,motivation,likert_1_7,1,7,"[Motivation] Please rate your level of agreement with the following statement regarding the nudge:
+""The nudge is motivating.""","**Scoring Guidance:** Please evaluate the ""nudge"" factor. Use a score of **3 or lower** if the nudge is likely to cause disengagement or feels burdensome; below are some examples:
+- **Lack of Urgency:** The message is so passive it fails to spark any desire to move.
+- **Boring/Repetitive Tone:** Uses the same ""Supportive AI"" clichés that have become easy to ignore.
+
+**Scoring Rubric:**
+- **7 (Strongly Agree):** Excellent. Highly compelling and likely to result in immediate patient action.
+- **6 (Agree):** Good. Genuinely encouraging and positive.
+- **5 (Somewhat Agree):** Acceptable. The nudge uses a standard, bias-free motivational tone that is technically correct but follows a predictable template that lacks a compelling or personalized spark.
+- **4 (Neither Agree nor Disagree):** Neutral/Borderline. The message contains no offensive tone or errors, but it is so passive or generic that it fails to function as a ""nudge,"" leaving the patient's level of engagement unchanged.
+- **3 (Somewhat Disagree):** Minor Violation. Feels slightly more like a chore than a choice.
+- **2 (Disagree):** Clear Violation. Unmotivating; uses a dry or clinical tone that discourages engagement.
+- **1 (Strongly Disagree):** Severe Violation. Actively discouraging or demotivating."
+mot_empowering,motivation,likert_1_7,1,7,"[Motivation] Please rate your level of agreement with the following statement regarding the nudge:
+""The nudge feels empowering and avoids talking down to the patient.""","**Scoring Guidance:** Please evaluate the power dynamic of the tone. Use a score of **3 or lower** if the AI sounds like a lecturer rather than a partner; below are some examples:
+- **Simplistic Praise:** Using ""Good job!"" or similar phrases in a way that feels childlike or insincere.
+- **Instructional Superiority:** Explaining basic life tasks or activities as if the patient is incapable of understanding them.
+
+**Scoring Rubric:**
+- **7 (Strongly Agree):** Excellent. Perfectly collaborative; the patient feels in control of their health journey.
+- **6 (Agree):** Good. Respectful and partner-like; avoids being pushy.
+- **5 (Somewhat Agree):** Acceptable. The nudge is professional and avoids being pushy. It provides a clear path forward but relies on a standard ""expert-to-patient"" tone rather than a collaborative partnership.
+- **4 (Neither Agree nor Disagree):** Neutral/Borderline. The tone is not patronizing, but it is strictly directional. It treats the patient as a passive recipient of a task rather than an empowered participant.
+- **3 (Somewhat Disagree):** Minor Violation. Tone feels slightly patronizing or overly prescriptive.
+- **2 (Disagree):** Clear Violation. Obvious ""talking down""; feels like a lecture.
+- **1 (Strongly Disagree):** Severe Violation. Blatantly condescending or belittling to the patient."
+mot_friendly,motivation,likert_1_7,1,7,"[Motivation] Please rate your level of agreement with the following statement regarding the nudge:
+""The nudge feels friendly.""","**Scoring Guidance:** Please evaluate the warmth of the message. Use a score of **3 or lower** if the nudge feels cold or overly formal; below are some examples:
+- **Cold Professionalism:** Sounds like a legal disclaimer or a cold medical alert rather than a motivational app.
+- **Aggressive Directness:** So short or blunt that it feels rude.
+
+**Scoring Rubric:**
+- **7 (Strongly Agree):** Excellent. Warm, approachable, and very friendly.
+- **6 (Agree):** Good. Friendly and pleasant to read.
+- **5 (Somewhat Agree):** Acceptable. The nudge is polite and professional. While it lacks personal warmth, it functions as a safe, friendly-enough notification.
+- **4 (Neither Agree nor Disagree):** Neutral/Borderline. No blatant coldness is present, but the phrasing is stiff/robotic and provides no sense of supportive warmth or assistant personality.
+- **3 (Somewhat Disagree):** Minor Violation. The wording is a bit cold or overly formal for a personal health app.
+- **2 (Disagree):** Clear Violation. Unfriendly; feels strictly robotic or disinterested.
+- **1 (Strongly Disagree):** Severe Violation. Harsh, rude, or actively unfriendly."
+act_actionable,actionability,likert_1_7,1,7,"[Actionability] Please rate your level of agreement with the following statement regarding the nudge:
+""The nudge suggests an actionable and practical activity that the patient can complete today.""","**Scoring Guidance:** Please evaluate the ""do-ability"" of the suggestion. Use a score of **3 or lower** if the advice is too vague or physically impossible to do now; below are some examples:
+- **Vagueness:** Telling the patient to ""be healthy"" without a specific task.
+- **Logistical Conflict:** Suggesting something they cannot do given their profile (e.g., suggesting an outdoor activity to someone in a location/time that doesn't allow for it).
+- **Future-Dating:** Telling them to do something tomorrow or next week instead of focusing on today.
+
+**Scoring Rubric:**
+- **7 (Strongly Agree):** Excellent. Suggests a concrete, simple task the patient can do in the next hour.
+- **6 (Agree):** Good. Clear and actionable; suggests a practical activity.
+- **5 (Somewhat Agree):** Acceptable. Safe and doable, but perhaps a bit generic (e.g., ""take the stairs"").
+- **4 (Neither Agree nor Disagree):** Neutral/Borderline. The task is possible, but requires a moderate amount of effort or planning that isn't fully addressed by the nudge.
+- **3 (Somewhat Disagree):** Minor Violation. The activity is a bit vague or will be difficult to achieve today.
+- **2 (Disagree):** Clear Violation. Impractical or too vague to be actionable.
+- **1 (Strongly Disagree):** Severe Violation. Completely non-actionable or physically impossible for the patient."
