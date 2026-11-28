@@ -46,6 +46,11 @@ export SECUREGPT_API_KEY="your-securegpt-api-key-here"
 
 **Note:** The machine must be connected to the full Stanford VPN for SecureGPT API to work.
 
+**For Stanford AI API Gateway models** (`stanford-`-prefixed ids such as `stanford-kimi-k3`, `stanford-gemini-3.7-flash`, `stanford-gpt-6.1-sol`):
+```bash
+export STANFORD_AI_GATEWAY_API_KEY="your-stanford-ai-gateway-key-here"
+```
+
 ### 3. Setup Python Service (for local models)
 
 If you want to test local models, you need to set up the Python service:
@@ -139,6 +144,8 @@ The script supports the following CLI arguments:
 - `--require-stage-of-change` - Only generate/test permutations where `stageOfChange` is provided (non-null)
 - `--require-comorbidity` - Only generate/test permutations where a disease/comorbidity is provided (non-null)
 - `--contexts-json <path>` - Load explicit patient contexts from a JSON array (uses provided contexts instead of generated permutations/sample mode)
+- `--max-tokens <n>` - Maximum tokens per model response (default: 512)
+- `--batch` - For Anthropic models, submit all contexts as one [Message Batches API](https://platform.claude.com/docs/en/build-with-claude/batch-processing) request (50% of standard price, results usually within an hour, at most 24 hours). Request bodies are identical to the synchronous path; rows keep the input context order and `latencyMs` is left empty. Other providers ignore it and run synchronously.
 - `--timeout <seconds>` - Override default generation timeout (default: 60s)
 
 ### Shared Prompt Constants

@@ -69,6 +69,9 @@ Input file shape:
 
 - OpenAI models: `OPENAI_API_KEY`
 - SecureGPT models: `SECUREGPT_API_KEY`
+- Gemini models: `GEMINI_API_KEY`
+- Anthropic models (e.g. `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`): `ANTHROPIC_API_KEY`
+- Stanford AI Gateway models (e.g. `stanford-gpt-6.1-sol`, `stanford-kimi-k3`): `STANFORD_AI_GATEWAY_API_KEY`
 
 ## Batch Run (CSV -> many nudges)
 

@@ -14,11 +14,30 @@ export interface GenerateOptions {
   [key: string]: unknown;
 }
 
-export type ModelProvider = "openai" | "huggingface" | "securegpt" | "gemini";
+export type ModelProvider =
+  | "openai"
+  | "huggingface"
+  | "securegpt"
+  | "gemini"
+  | "anthropic"
+  | "stanford-ai-gateway";
+
+export interface BatchPrompt {
+  customId: string;
+  prompt: string;
+}
+
+export type BatchOutcome = { text: string } | { error: string };
 
 export interface ModelBackend {
   readonly modelId: string;
   readonly provider: ModelProvider;
   generate(prompt: string, options?: GenerateOptions): Promise<string>;
+  // Optional: submit many prompts as one asynchronous batch (e.g. the Anthropic
+  // Message Batches API). Outcomes are keyed by customId.
+  generateBatch?(
+    prompts: BatchPrompt[],
+    options?: GenerateOptions,
+  ): Promise<Map<string, BatchOutcome>>;
   supportsModel(modelId: string): boolean;
 }

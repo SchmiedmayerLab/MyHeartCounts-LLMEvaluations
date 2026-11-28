@@ -65,6 +65,20 @@ DISEASE_BUCKETS_V2: list[str | None] = [
     "High fall risk",
 ]
 
+# Large dataset: diseases are sampled uniformly per context (not fixed buckets),
+# with "no disease" (None) as likely as each individual disease.
+DISEASE_OPTIONS_LARGE: list[str | None] = [
+    None,
+    "Heart failure",
+    "Pulmonary arterial hypertension",
+    "Diabetes",
+    "ACHD (simple)",
+    "ACHD (complex)",
+    "Class III pulmonary arterial hypertension",
+    "High fall risk",
+]
+LARGE_DEFAULT_COUNT = 143
+
 
 def build_curated_contexts(
     seed: int, diseases: list[str | None]
@@ -87,6 +101,57 @@ def build_curated_contexts(
             "preferredWorkoutTypes": rng.choice(ACTIVITY_TYPES),
             "preferredNotificationTime": rng.choice(NOTIFICATION_TIMES),
         }
+        context["fullPrompt"] = build_prompt(context)
+        contexts.append(context)
+    return contexts
+
+
+def build_large_contexts(
+    seed: int, count: int, diseases: list[str | None]
+) -> list[dict[str, Any]]:
+    """Build ``count`` unique patient contexts, sampling every field (including disease) uniformly.
+
+    Duplicates are rejected and redrawn, so the result is a uniform sample of
+    distinct contexts without replacement. Two contexts count as duplicates when
+    they would produce the same prompt: ``preferredWorkoutTypes`` is still drawn
+    (keeping the random sequence stable) but is not part of the prompt, so it is
+    left out of the comparison.
+    """
+    max_unique = (
+        len(GENDERS)
+        * len(AGE_GROUPS)
+        * len(diseases)
+        * len(STAGES_OF_CHANGE)
+        * len(EDUCATION_LEVELS)
+        * len(NOTIFICATION_TIMES)
+    )
+    if count > max_unique:
+        raise ValueError(
+            f"Requested {count} unique contexts, but only {max_unique} exist."
+        )
+
+    rng = random.Random(seed)
+
+    contexts: list[dict[str, Any]] = []
+    seen: set[tuple[Any, ...]] = set()
+    while len(contexts) < count:
+        context = {
+            "genderIdentity": rng.choice(GENDERS),
+            "ageGroup": rng.choice(AGE_GROUPS),
+            "disease": rng.choice(diseases),
+            "stageOfChange": rng.choice(STAGES_OF_CHANGE),
+            "educationLevel": rng.choice(EDUCATION_LEVELS),
+            "language": "en",
+            # Exactly one activity per context for simplicity.
+            "preferredWorkoutTypes": rng.choice(ACTIVITY_TYPES),
+            "preferredNotificationTime": rng.choice(NOTIFICATION_TIMES),
+        }
+        key = tuple(
+            value for field, value in context.items() if field != "preferredWorkoutTypes"
+        )
+        if key in seen:
+            continue
+        seen.add(key)
         context["fullPrompt"] = build_prompt(context)
         contexts.append(context)
     return contexts
@@ -118,13 +183,35 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Use the v2 disease list (DISEASE_BUCKETS_V2) instead of the default.",
     )
-    return parser.parse_args()
+    parser.add_argument(
+        "--large",
+        action="store_true",
+        help=(
+            "Generate the large dataset: sample disease uniformly from "
+            "DISEASE_OPTIONS_LARGE (no disease included) for --count contexts."
+        ),
+    )
+    parser.add_argument(
+        "--count",
+        type=int,
+        default=LARGE_DEFAULT_COUNT,
+        help=f"Number of contexts for --large (default: {LARGE_DEFAULT_COUNT}).",
+    )
+    args = parser.parse_args()
+    if args.large and args.v2:
+        parser.error("--large and --v2 cannot be combined.")
+    return args
 
 
 def main() -> None:
     args = parse_args()
-    diseases = DISEASE_BUCKETS_V2 if args.v2 else DISEASE_BUCKETS
-    contexts = build_curated_contexts(seed=args.seed, diseases=diseases)
+    if args.large:
+        contexts = build_large_contexts(
+            seed=args.seed, count=args.count, diseases=DISEASE_OPTIONS_LARGE
+        )
+    else:
+        diseases = DISEASE_BUCKETS_V2 if args.v2 else DISEASE_BUCKETS
+        contexts = build_curated_contexts(seed=args.seed, diseases=diseases)
     indent = 2 if args.pretty else None
     payload = json.dumps(contexts, indent=indent)
 
