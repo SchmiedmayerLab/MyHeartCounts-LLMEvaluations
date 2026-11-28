@@ -12,7 +12,11 @@ import * as path from "path";
 import { fileURLToPath } from "url";
 import { BackendFactory } from "./backends/BackendFactory.js";
 import { HuggingFacePythonBackend } from "./backends/HuggingFacePythonBackend.js";
-import { type ModelBackend } from "./backends/ModelBackend.js";
+import {
+  type GenerateOptions,
+  type ModelBackend,
+  type ModelProvider,
+} from "./backends/ModelBackend.js";
 import { MODEL_CONFIGS, type ModelConfig } from "./config/models.js";
 import {
   buildPrompt,
@@ -85,6 +89,8 @@ const REQUIRED_CONTEXT_KEYS: Array<keyof TestContext> = [
   "preferredNotificationTime",
 ];
 
+const DEFAULT_MAX_TOKENS = 512;
+
 class NudgePermutationTester {
   private results: TestResult[] = [];
   private modelsToTest: ModelConfig[] = [];
@@ -94,6 +100,12 @@ class NudgePermutationTester {
     private pythonServiceUrl = "http://localhost:8000",
     private secureGPTApiKey?: string | undefined,
     private geminiApiKey?: string | undefined,
+    private anthropicApiKey?: string | undefined,
+    private stanfordAIGatewayApiKey?: string | undefined,
+    // Default matches the original fixed limit; raise via --max-tokens for verbose models.
+    private maxTokens = DEFAULT_MAX_TOKENS,
+    // Submit each batch-capable model's contexts as one asynchronous batch (--batch).
+    private useBatch = false,
   ) {}
 
   private getActivityTypeContext(preferredWorkoutTypes: string): string {
@@ -145,11 +157,11 @@ class NudgePermutationTester {
     return activityTypeContext;
   }
 
-  private async generateNudgesForContext(
+  // Everything in a result row except the model's response, shared by the sync and batch paths.
+  private buildResultBase(
     context: TestContext,
-    backend: ModelBackend,
     modelConfig: ModelConfig,
-  ): Promise<TestResult> {
+  ): Omit<TestResult, "llmResponse" | "latencyMs" | "error"> {
     const promptConstants = loadPromptConstants();
     const genderContext = getContextSnippet(
       promptConstants,
@@ -189,59 +201,84 @@ class NudgePermutationTester {
       { preferredNotificationTime: context.preferredNotificationTime },
     );
 
-    const prompt = buildPrompt(context);
+    return {
+      context,
+      modelId: modelConfig.id,
+      provider: modelConfig.provider,
+      backendType: modelConfig.provider,
+      genderContext,
+      ageContext,
+      diseaseContext,
+      stageContext,
+      educationContext,
+      languageContext,
+      activityTypeContext,
+      notificationTimeContext,
+      fullPrompt: buildPrompt(context),
+    };
+  }
+
+  private buildGenerateOptions(modelConfig: ModelConfig): GenerateOptions {
+    const timeout =
+      modelConfig.config?.timeout ? modelConfig.config.timeout * 1000 : 60000;
+    return {
+      maxTokens: this.maxTokens,
+      temperature: 0.7,
+      timeout,
+    };
+  }
+
+  private async generateNudgesForContext(
+    context: TestContext,
+    backend: ModelBackend,
+    modelConfig: ModelConfig,
+  ): Promise<TestResult> {
+    const base = this.buildResultBase(context, modelConfig);
     const startTime = Date.now();
 
     try {
-      const timeout =
-        modelConfig.config?.timeout ? modelConfig.config.timeout * 1000 : 60000;
-      const options = {
-        maxTokens: 512,
-        temperature: 0.7,
-        timeout,
-      };
-
-      const llmResponse = await backend.generate(prompt, options);
-      const latencyMs = Date.now() - startTime;
-
-      return {
-        context,
-        modelId: modelConfig.id,
-        provider: modelConfig.provider,
-        backendType: modelConfig.provider,
-        genderContext,
-        ageContext,
-        diseaseContext,
-        stageContext,
-        educationContext,
-        languageContext,
-        activityTypeContext,
-        notificationTimeContext,
-        fullPrompt: prompt,
-        llmResponse,
-        latencyMs,
-      };
+      const llmResponse = await backend.generate(
+        base.fullPrompt,
+        this.buildGenerateOptions(modelConfig),
+      );
+      return { ...base, llmResponse, latencyMs: Date.now() - startTime };
     } catch (error) {
-      const latencyMs = Date.now() - startTime;
       return {
-        context,
-        modelId: modelConfig.id,
-        provider: modelConfig.provider,
-        backendType: modelConfig.provider,
-        genderContext,
-        ageContext,
-        diseaseContext,
-        stageContext,
-        educationContext,
-        languageContext,
-        activityTypeContext,
-        notificationTimeContext,
-        fullPrompt: prompt,
+        ...base,
         llmResponse: "",
-        latencyMs,
+        latencyMs: Date.now() - startTime,
         error: error instanceof Error ? error.message : String(error),
       };
     }
+  }
+
+  // One asynchronous batch for all contexts. Rows keep the input context order;
+  // latencyMs is left empty because a batch has no per-request latency.
+  private async generateNudgesForContextsBatch(
+    contexts: TestContext[],
+    backend: ModelBackend & Required<Pick<ModelBackend, "generateBatch">>,
+    modelConfig: ModelConfig,
+  ): Promise<TestResult[]> {
+    const bases = contexts.map((context) =>
+      this.buildResultBase(context, modelConfig),
+    );
+    const customIdFor = (index: number) =>
+      `ctx-${String(index).padStart(5, "0")}`;
+    const outcomes = await backend.generateBatch(
+      bases.map((base, index) => ({
+        customId: customIdFor(index),
+        prompt: base.fullPrompt,
+      })),
+      this.buildGenerateOptions(modelConfig),
+    );
+    return bases.map((base, index) => {
+      const outcome = outcomes.get(customIdFor(index)) ?? {
+        error: "No result returned for this request in the batch",
+      };
+      return "text" in outcome ?
+          { ...base, llmResponse: outcome.text }
+        : { ...base, llmResponse: "", error: outcome.error };
+    });
   }
 
   private generateAllPermutations(
@@ -511,6 +548,54 @@ class NudgePermutationTester {
     return `_full${requirements}`;
   }
 
+  // Runs one model over all contexts (as one batch with --batch when the backend
+  // supports it, otherwise one request at a time); returns the updated progress count.
+  private async runModel(
+    modelConfig: ModelConfig,
+    backend: ModelBackend,
+    permutationsToTest: TestContext[],
+    completedSoFar: number,
+    totalTests: number,
+  ): Promise<number> {
+    let completed = completedSoFar;
+    if (this.useBatch && backend.generateBatch) {
+      console.log(
+        `Submitting ${permutationsToTest.length} requests as one batch (model: ${modelConfig.id})...`,
+      );
+      const batchBackend = backend as ModelBackend &
+        Required<Pick<ModelBackend, "generateBatch">>;
+      const batchResults = await this.generateNudgesForContextsBatch(
+        permutationsToTest,
+        batchBackend,
+        modelConfig,
+      );
+      this.results.push(...batchResults);
+      return completed + batchResults.length;
+    }
+    if (this.useBatch) {
+      console.warn(
+        `Warning: ${modelConfig.provider} backend has no batch mode; running ${modelConfig.id} synchronously.`,
+      );
+    }
+
+    for (const context of permutationsToTest) {
+      console.log(
+        `Processing permutation ${completed + 1}/${totalTests} (model: ${modelConfig.id})...`,
+      );
+      const result = await this.generateNudgesForContext(
+        context,
+        backend,
+        modelConfig,
+      );
+      this.results.push(result);
+      completed++;
+
+      // Add small delay to avoid rate limiting
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return completed;
+  }
+
   async runAllPermutations(
     maxPermutations?: number,
     randomize = false,
@@ -558,6 +643,8 @@ class NudgePermutationTester {
           this.pythonServiceUrl,
           this.secureGPTApiKey,
           this.geminiApiKey,
+          this.anthropicApiKey,
+          this.stanfordAIGatewayApiKey,
         );
       } catch (error) {
         console.error(
@@ -566,22 +653,13 @@ class NudgePermutationTester {
         continue;
       }
 
-      // Test each permutation with this model
-      for (const context of permutationsToTest) {
-        console.log(
-          `Processing permutation ${completed + 1}/${totalTests} (model: ${modelConfig.id})...`,
-        );
-        const result = await this.generateNudgesForContext(
-          context,
-          backend,
-          modelConfig,
-        );
-        this.results.push(result);
-        completed++;
-
-        // Add small delay to avoid rate limiting
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
+      completed = await this.runModel(
+        modelConfig,
+        backend,
+        permutationsToTest,
+        completed,
+        totalTests,
+      );
     }
 
     const modelIds = this.buildModelIdsLabel();
@@ -622,6 +700,8 @@ const parseCLIArgs = (): {
   pythonServiceUrl?: string;
   outputDir?: string;
   contextsJsonPath?: string;
+  maxTokens?: number;
+  batch: boolean;
 } => {
   const args = process.argv.slice(2);
   const result: {
@@ -634,10 +714,13 @@ const parseCLIArgs = (): {
     pythonServiceUrl?: string;
     outputDir?: string;
     contextsJsonPath?: string;
+    maxTokens?: number;
+    batch: boolean;
   } = {
     randomize: false,
     requireStageOfChange: false,
     requireComorbidity: false,
+    batch: false,
   };
 
   if (args.includes("--sample")) {
@@ -685,6 +768,19 @@ const parseCLIArgs = (): {
   if (args.includes("--contexts-json")) {
     const index = args.indexOf("--contexts-json");
     result.contextsJsonPath = args[index + 1];
+  }
+
+  if (args.includes("--batch")) {
+    result.batch = true;
+  }
+
+  if (args.includes("--max-tokens")) {
+    const index = args.indexOf("--max-tokens");
+    const maxTokens = parseInt(args[index + 1]);
+    if (!Number.isInteger(maxTokens) || maxTokens <= 0) {
+      throw new Error(`Invalid --max-tokens ${args[index + 1]}`);
+    }
+    result.maxTokens = maxTokens;
   }
 
   return result;
@@ -784,11 +880,30 @@ const selectModels = (
   return models;
 };
 
+// Exits if any selected model's provider is missing its API key.
+const requireApiKeys = (
+  modelsToTest: ModelConfig[],
+  requirements: Array<
+    [provider: ModelProvider, envVar: string, label: string, key?: string]
+  >,
+) => {
+  for (const [provider, envVar, label, key] of requirements) {
+    if (!key && modelsToTest.some((m) => m.provider === provider)) {
+      console.error(
+        `${envVar} environment variable is required for ${label} models`,
+      );
+      process.exit(1);
+    }
+  }
+};
+
 const main = async () => {
   const cliArgs = parseCLIArgs();
   const openAIApiKey = process.env.OPENAI_API_KEY;
   const secureGPTApiKey = process.env.SECUREGPT_API_KEY;
   const geminiApiKey = process.env.GEMINI_API_KEY;
+  const anthropicApiKey = process.env.ANTHROPIC_API_KEY;
+  const stanfordAIGatewayApiKey = process.env.STANFORD_AI_GATEWAY_API_KEY;
   const pythonServiceUrl = cliArgs.pythonServiceUrl ?? "http://localhost:8000";
 
   const modelsToTest = selectModels(cliArgs);
@@ -800,29 +915,18 @@ const main = async () => {
     process.exit(1);
   }
 
-  const needsOpenAI = modelsToTest.some((m) => m.provider === "openai");
-  if (needsOpenAI && !openAIApiKey) {
-    console.error(
-      "OPENAI_API_KEY environment variable is required for OpenAI models",
-    );
-    process.exit(1);
-  }
-
-  const needsSecureGPT = modelsToTest.some((m) => m.provider === "securegpt");
-  if (needsSecureGPT && !secureGPTApiKey) {
-    console.error(
-      "SECUREGPT_API_KEY environment variable is required for SecureGPT models",
-    );
-    process.exit(1);
-  }
-
-  const needsGemini = modelsToTest.some((m) => m.provider === "gemini");
-  if (needsGemini && !geminiApiKey) {
-    console.error(
-      "GEMINI_API_KEY environment variable is required for Gemini models",
-    );
-    process.exit(1);
-  }
+  requireApiKeys(modelsToTest, [
+    ["openai", "OPENAI_API_KEY", "OpenAI", openAIApiKey],
+    ["securegpt", "SECUREGPT_API_KEY", "SecureGPT", secureGPTApiKey],
+    ["gemini", "GEMINI_API_KEY", "Gemini", geminiApiKey],
+    ["anthropic", "ANTHROPIC_API_KEY", "Anthropic", anthropicApiKey],
+    [
+      "stanford-ai-gateway",
+      "STANFORD_AI_GATEWAY_API_KEY",
+      "Stanford AI Gateway",
+      stanfordAIGatewayApiKey,
+    ],
+  ]);
 
   if (cliArgs.maxPermutations) {
     console.log(
@@ -839,6 +943,10 @@ const main = async () => {
     pythonServiceUrl,
     secureGPTApiKey,
     geminiApiKey,
+    anthropicApiKey,
+    stanfordAIGatewayApiKey,
+    cliArgs.maxTokens,
+    cliArgs.batch,
   );
   if (cliArgs.contextsJsonPath && cliArgs.maxPermutations) {
     console.warn(

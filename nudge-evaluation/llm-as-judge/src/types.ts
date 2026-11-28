@@ -53,7 +53,8 @@ export interface JudgeRunOutput {
   run: {
     strategy: JudgeStrategy;
     modelId: string;
-    provider: "openai" | "securegpt" | "gemini";
+    provider:
+      "openai" | "securegpt" | "gemini" | "anthropic" | "stanford-ai-gateway";
     createdAt: string;
     promptVersion: string;
   };

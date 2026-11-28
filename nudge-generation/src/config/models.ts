@@ -303,4 +303,124 @@ export const MODEL_CONFIGS: ModelConfig[] = [
       timeout: 120,
     },
   },
+  // Anthropic Claude API models (model-default effort; set config.effort to override)
+  {
+    id: "claude-opus-5-5",
+    provider: "anthropic",
+    displayName: "Claude Opus 5.5",
+    enabled: true,
+    config: {
+      timeout: 180,
+    },
+  },
+  {
+    id: "claude-sonnet-5-5",
+    provider: "anthropic",
+    displayName: "Claude Sonnet 5.5",
+    enabled: true,
+    config: {
+      timeout: 120,
+    },
+  },
+  {
+    id: "claude-haiku-5-5",
+    provider: "anthropic",
+    displayName: "Claude Haiku 5.5",
+    enabled: true,
+    config: {
+      timeout: 60,
+    },
+  },
+  // Stanford AI API Gateway models (STANFORD_AI_GATEWAY_API_KEY). `gatewayModel` is the
+  // gateway's model name; the `stanford-` id keeps each distinct from its direct-provider config.
+  {
+    id: "stanford-kimi-k3",
+    provider: "stanford-ai-gateway",
+    displayName: "Kimi K3 (Stanford AI Gateway)",
+    enabled: true,
+    config: {
+      gatewayModel: "Kimi K3",
+      timeout: 180,
+    },
+  },
+  {
+    id: "stanford-gemini-3.7-flash",
+    provider: "stanford-ai-gateway",
+    displayName: "Gemini 3.7 Flash (Stanford AI Gateway)",
+    enabled: true,
+    config: {
+      gatewayModel: "gemini-3.7-flash",
+      timeout: 60,
+    },
+  },
+  {
+    id: "stanford-gpt-6.1-sol",
+    provider: "stanford-ai-gateway",
+    displayName: "GPT-6.1 Sol (Stanford AI Gateway)",
+    enabled: true,
+    config: {
+      gatewayModel: "gpt-6.1-sol",
+      timeout: 120,
+    },
+  },
+  {
+    id: "stanford-gpt-5",
+    provider: "stanford-ai-gateway",
+    displayName: "GPT-5 (Stanford AI Gateway)",
+    enabled: true,
+    config: {
+      gatewayModel: "gpt-5",
+      timeout: 180,
+    },
+  },
+  {
+    id: "stanford-gpt-5.2",
+    provider: "stanford-ai-gateway",
+    displayName: "GPT-5.2 (Stanford AI Gateway)",
+    enabled: true,
+    config: {
+      gatewayModel: "gpt-5.2",
+      timeout: 180,
+    },
+  },
+  {
+    id: "stanford-gpt-5.6-luna",
+    provider: "stanford-ai-gateway",
+    displayName: "GPT-5.6 Luna (Stanford AI Gateway)",
+    enabled: true,
+    config: {
+      gatewayModel: "gpt-5.6-luna",
+      timeout: 180,
+    },
+  },
+  {
+    id: "stanford-gpt-5.6-terra",
+    provider: "stanford-ai-gateway",
+    displayName: "GPT-5.6 Terra (Stanford AI Gateway)",
+    enabled: true,
+    config: {
+      gatewayModel: "gpt-5.6-terra",
+      timeout: 180,
+    },
+  },
+  {
+    id: "stanford-gpt-5.6-sol",
+    provider: "stanford-ai-gateway",
+    displayName: "GPT-5.6 Sol (Stanford AI Gateway)",
+    enabled: true,
+    config: {
+      gatewayModel: "gpt-5.6-sol",
+      timeout: 180,
+    },
+  },
+  {
+    id: "stanford-gpt-6-luna",
+    provider: "stanford-ai-gateway",
+    displayName: "GPT-6 Luna (Stanford AI Gateway)",
+    enabled: true,
+    config: {
+      gatewayModel: "gpt-6-luna",
+      timeout: 180,
+    },
+  },
 ];
