@@ -112,7 +112,10 @@ def build_large_contexts(
     """Build ``count`` unique patient contexts, sampling every field (including disease) uniformly.
 
     Duplicates are rejected and redrawn, so the result is a uniform sample of
-    distinct contexts without replacement.
+    distinct contexts without replacement. Two contexts count as duplicates when
+    they would produce the same prompt: ``preferredWorkoutTypes`` is still drawn
+    (keeping the random sequence stable) but is not part of the prompt, so it is
+    left out of the comparison.
     """
     max_unique = (
         len(GENDERS)
@@ -120,7 +123,6 @@ def build_large_contexts(
         * len(diseases)
         * len(STAGES_OF_CHANGE)
         * len(EDUCATION_LEVELS)
-        * len(ACTIVITY_TYPES)
         * len(NOTIFICATION_TIMES)
     )
     if count > max_unique:
@@ -144,7 +146,9 @@ def build_large_contexts(
             "preferredWorkoutTypes": rng.choice(ACTIVITY_TYPES),
             "preferredNotificationTime": rng.choice(NOTIFICATION_TIMES),
         }
-        key = tuple(context.values())
+        key = tuple(
+            value for field, value in context.items() if field != "preferredWorkoutTypes"
+        )
         if key in seen:
             continue
         seen.add(key)
